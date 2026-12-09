@@ -1,0 +1,44 @@
+services:
+  oracle_db:
+    image: gvenzl/oracle-free:latest
+    container_name: oracle_container
+    environment:
+      ORACLE_PASSWORD: 1234
+      APP_USER: oracle_user
+      APP_USER_PASSWORD: 1234
+    ports:
+      - "1521:1521"
+    volumes:
+      - oradata:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  backend_app:
+    build: ./spring_rest
+    container_name: spring_backend
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: oracle_container
+      DB_PORT: "1521"
+      DB_SERVICE: FREEPDB1
+      DB_USER: oracle_user
+      DB_PASS: 1234
+    depends_on:
+      oracle_db:
+        condition: service_healthy
+
+  frontend_app:
+    build: ./spring_rest/src/main/resources/static
+    container_name: web_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend_app
+
+volumes:
+  oradata:
